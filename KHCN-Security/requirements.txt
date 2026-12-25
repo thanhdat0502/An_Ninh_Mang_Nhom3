@@ -4,3 +4,4 @@ djangorestframework==3.18.3
 djangorestframework-simplejwt==5.5.1
 psycopg[binary]==3.3.9
 python-dotenv==1.2.4
+waitress==3.0.2

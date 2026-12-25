@@ -29,25 +29,43 @@ window.KHCNUI = (() => {
   }
   toggle?.addEventListener("click", () => menu(!sidebar.classList.contains("is-open")));
   closeMenu?.addEventListener("click", () => menu(false));
-  sidebar?.addEventListener("keydown", event => {
+  sidebar?.addEventListener("keydown", (event) => {
     if (!sidebar.classList.contains("is-open")) return;
-    if (event.key === "Escape") { event.preventDefault(); menu(false); }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      menu(false);
+    }
     if (event.key === "Tab") {
-      const controls = [...sidebar.querySelectorAll("a[href],button")].filter(el => el.getClientRects().length);
+      const controls = [...sidebar.querySelectorAll("a[href],button")].filter(
+        (el) => el.getClientRects().length,
+      );
       const first = controls[0];
       const last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+      if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
-  matchMedia("(min-width: 992px)").addEventListener("change", event => {
+  matchMedia("(min-width: 992px)").addEventListener("change", (event) => {
     if (event.matches && sidebar?.classList.contains("is-open")) menu(false);
   });
   const route = location.pathname;
-  const active = route.startsWith("/tong-quan/") ? "dashboard" : route.startsWith("/de-tai/") ? "topics"
-    : route.startsWith("/dang-ky/") ? "registrations" : route.startsWith("/tai-khoan/") ? "accounts" : "catalog";
+  const active = route.startsWith("/tong-quan/")
+    ? "dashboard"
+    : route.startsWith("/de-tai/")
+      ? "topics"
+      : route.startsWith("/dang-ky/")
+        ? "registrations"
+        : route.startsWith("/tai-khoan/")
+          ? "accounts"
+          : "catalog";
   document.querySelector(`[data-nav="${active}"]`)?.setAttribute("aria-current", "page");
-  document.querySelectorAll('.table-responsive[role="region"]').forEach(region => {
+  document.querySelectorAll('.table-responsive[role="region"]').forEach((region) => {
     const hint = document.createElement("p");
     hint.className = "table-hint";
     hint.textContent = "Cuộn ngang để xem đầy đủ trạng thái và thao tác →";
@@ -84,7 +102,10 @@ window.KHCNUI = (() => {
   function busy(element, on, label = "Đang xử lý…") {
     if (!element) return;
     if (on && !originals.has(element)) {
-      originals.set(element, [...element.childNodes].map(node => node.cloneNode(true)));
+      originals.set(
+        element,
+        [...element.childNodes].map((node) => node.cloneNode(true)),
+      );
       element.replaceChildren(document.createTextNode(label));
     } else if (!on && originals.has(element)) {
       element.replaceChildren(...originals.get(element));
@@ -104,15 +125,22 @@ window.KHCNUI = (() => {
     button.textContent = action;
     button.className = `btn ${danger ? "btn-danger" : "btn-primary"}`;
     dialog.returnValue = "cancel";
-    return new Promise(resolve => {
-      dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), {
+        once: true,
+      });
       dialog.showModal();
     });
   }
 
   function clearErrors(form, messageSelector) {
-    form.querySelectorAll(".field-error").forEach(element => { element.hidden = true; element.textContent = ""; });
-    form.querySelectorAll("[aria-invalid]").forEach(element => element.removeAttribute("aria-invalid"));
+    form.querySelectorAll(".field-error").forEach((element) => {
+      element.hidden = true;
+      element.textContent = "";
+    });
+    form
+      .querySelectorAll("[aria-invalid]")
+      .forEach((element) => element.removeAttribute("aria-invalid"));
     const message = form.querySelector(messageSelector);
     if (message) message.hidden = true;
   }

@@ -1,7 +1,7 @@
 "use strict";
 
 const loginForm = document.querySelector("#login-form");
-document.querySelector("[data-password-toggle]")?.addEventListener("click", event => {
+document.querySelector("[data-password-toggle]")?.addEventListener("click", (event) => {
   const button = event.currentTarget;
   const field = loginForm.elements.password;
   const visible = field.type === "password";
@@ -10,7 +10,7 @@ document.querySelector("[data-password-toggle]")?.addEventListener("click", even
   button.setAttribute("aria-pressed", String(visible));
   button.setAttribute("aria-label", visible ? "Ẩn mật khẩu" : "Hiện mật khẩu");
 });
-loginForm?.addEventListener("submit", async event => {
+loginForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = loginForm.querySelector('button[type="submit"]');
   const status = loginForm.querySelector("[data-login-status]");
@@ -45,13 +45,14 @@ loginForm?.addEventListener("submit", async event => {
       }
     }
     if (firstError) firstError.focus();
-    status.textContent = response.status === 429
-      ? "Bạn đã thử nhiều lần. Vui lòng chờ một phút rồi thử lại."
-      : response.status === 401
-        ? "Email hoặc mật khẩu không đúng."
-        : response.status === 403
-          ? "Yêu cầu không hợp lệ. Hãy tải lại trang và thử lại."
-          : "Không thể đăng nhập. Vui lòng kiểm tra thông tin và thử lại.";
+    status.textContent =
+      response.status === 429
+        ? "Bạn đã thử nhiều lần. Vui lòng chờ một phút rồi thử lại."
+        : response.status === 401
+          ? "Email hoặc mật khẩu không đúng."
+          : response.status === 403
+            ? "Yêu cầu không hợp lệ. Hãy tải lại trang và thử lại."
+            : "Không thể đăng nhập. Vui lòng kiểm tra thông tin và thử lại.";
     loginForm.elements.password.value = "";
   } catch {
     status.textContent = "Không thể kết nối. Vui lòng thử lại sau.";

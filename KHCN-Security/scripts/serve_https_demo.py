@@ -74,7 +74,7 @@ def running_servers(database=None):
                         str(ROOT / ".tools/caddy.exe"),
                         "run",
                         "--config",
-                        "deploy/Caddyfile",
+                        "scripts/Caddyfile",
                         "--adapter",
                         "caddyfile",
                     ],

@@ -70,7 +70,7 @@ Bảng dưới là phiên bản đã đối chiếu trên workspace lúc hoàn t
 | Ruff | 0.17.6 | Lint và format Python |
 | Chrome, Node.js | Công cụ QA tùy chọn | Tự động hóa kiểm tra giao diện; không cần để chạy website |
 
-Dependency được pin trong [requirements.txt](requirements.txt). [requirements-deploy.txt](requirements-deploy.txt) bổ sung Waitress; [requirements-dev.txt](requirements-dev.txt) bổ sung Ruff. Hai file này đều tham chiếu requirements nền.
+Dependency chạy HTTP và HTTPS local, bao gồm Waitress, được pin trong [requirements.txt](requirements.txt). [requirements-dev.txt](requirements-dev.txt) tham chiếu requirements nền và bổ sung Ruff.
 
 Bootstrap dùng giấy phép [MIT](static/vendor/bootstrap/LICENSE); Manrope dùng [OFL](static/fonts/OFL-Manrope.txt). Giữ các file giấy phép khi phân phối source.
 
@@ -79,14 +79,13 @@ Bootstrap dùng giấy phép [MIT](static/vendor/bootstrap/LICENSE); Manrope dù
 ```text
 KHCN-Security/
 ├── accounts/          # Custom User, JWT, quản lý tài khoản, Django Admin, tests
-├── config/            # Settings HTTP/HTTPS, URL gốc, WSGI/ASGI
+├── config/            # Settings HTTP/HTTPS, URL gốc, WSGI
 ├── core/              # Trang chung, health, seed, security headers, test runner
 ├── topics/            # Đề tài: model, API, quyền, validation, services, tests
 ├── registrations/     # Đăng ký, xét duyệt, phạm vi dữ liệu và tests cạnh tranh
 ├── templates/         # Django Templates và các partial dùng chung
 ├── static/            # CSS/JS, Bootstrap, font và icon nguồn
-├── deploy/Caddyfile   # Cấu hình HTTPS và reverse proxy
-├── scripts/           # Setup/chạy HTTPS và các công cụ kiểm chứng
+├── scripts/           # Caddyfile, setup/chạy HTTPS local và các công cụ kiểm chứng
 ├── manage.py
 ├── requirements*.txt
 ├── pyproject.toml     # Cấu hình Ruff
@@ -133,7 +132,7 @@ Chỉ thực hiện trên máy chưa có database; không drop/recreate database
 
 ```powershell
 if (-not (Test-Path -LiteralPath '.venv')) { py -3.13 -m venv .venv }
-.\.venv\Scripts\python.exe -m pip install -r requirements-deploy.txt -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
@@ -205,7 +204,7 @@ Thực hiện một lần trên checkout mới:
 ```powershell
 .\.venv\Scripts\python.exe scripts/setup_https_demo.py
 .\.venv\Scripts\python.exe manage.py collectstatic --noinput --settings=config.settings_https
-.\.tools\caddy.exe validate --config deploy/Caddyfile --adapter caddyfile
+.\.tools\caddy.exe validate --config scripts/Caddyfile --adapter caddyfile
 .\.venv\Scripts\python.exe manage.py check --deploy --settings=config.settings_https
 .\.venv\Scripts\python.exe scripts/serve_https_demo.py
 ```
@@ -303,7 +302,7 @@ Cookie không tách biệt theo TCP port. Hai profile HTTP/HTTPS dùng tên cook
 Sau khi nhận phiên bản mới, đọc thay đổi, giữ cấu hình local và sao lưu dữ liệu trước khi áp dụng migration có thay đổi schema:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-deploy.txt -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe manage.py check
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py collectstatic --noinput --settings=config.settings_https
@@ -544,7 +543,7 @@ Phân chia backend:
 | View/ViewSet | Điều phối request và response | [topics/api_views.py](topics/api_views.py) |
 | Middleware HTTPS | Thêm security headers, không quyết định role | [core/middleware.py](core/middleware.py) |
 
-Proxy được giới hạn rõ: Caddy đặt lại `X-Forwarded-Proto`, loại header forwarding không được tin; Waitress chỉ tin proxy loopback và header proto được cấu hình, đổi thành WSGI scheme. Django không đọc trực tiếp raw forwarding header để quyết định HTTPS. Xem [deploy/Caddyfile](deploy/Caddyfile) và [scripts/serve_wsgi.py](scripts/serve_wsgi.py).
+Proxy được giới hạn rõ: Caddy đặt lại `X-Forwarded-Proto`, loại header forwarding không được tin; Waitress chỉ tin proxy loopback và header proto được cấu hình, đổi thành WSGI scheme. Django không đọc trực tiếp raw forwarding header để quyết định HTTPS. Xem [scripts/Caddyfile](scripts/Caddyfile) và [scripts/serve_wsgi.py](scripts/serve_wsgi.py).
 
 #### 2.3.2. ERD và thiết kế bảng dữ liệu
 
@@ -859,7 +858,7 @@ openssl verify -CAfile .runtime/tls/root-ca.crt -verify_hostname localhost .runt
 
 Verifier cần sở hữu cổng 8003/8080/8443, tạo DB tạm ngẫu nhiên, đối chiếu dữ liệu thật và chỉ dọn DB/process do nó tạo. Nó thực hiện request thật, gồm CSRF/JWT/RBAC, IDOR, XSS/SQLi, giới hạn input, refresh/logout và throttle. Không chạy trong lúc thành viên khác đang dùng cùng phiên demo.
 
-`scripts/check_auth_http.py` là smoke test riêng cho HTTP DEBUG loopback, không thay kiểm tra HTTPS. Các kịch bản/ảnh browser QA cũ được giữ ở `artifacts/` trên máy này; vì thư mục bị Git bỏ qua, clone mới không mặc nhiên có bộ artifact đó.
+`scripts/check_auth_http.py` là smoke test riêng cho HTTP DEBUG loopback, không thay kiểm tra HTTPS. Có thể lưu ảnh và kết quả browser QA mới vào `artifacts/` khi cần.
 
 #### 3.3.3. Kiểm tra API bằng trình duyệt
 
@@ -1038,14 +1037,14 @@ Không xóa dữ liệu đăng ký thật để “làm sạch” cuối demo. C
 | 4 | [topics/roles.py](topics/roles.py), [topics/permissions.py](topics/permissions.py), [registrations/permissions.py](registrations/permissions.py) | Role, permission, scope, object checks |
 | 5 | [registrations/services.py](registrations/services.py), [topics/services.py](topics/services.py) | Transaction, lock, review và PROTECT |
 | 6 | [static/js/auth.js](static/js/auth.js), [templates/base.html](templates/base.html) | Browser lấy CSRF, gửi cookie, refresh và dựng UI |
-| 7 | [deploy/Caddyfile](deploy/Caddyfile), [scripts/serve_wsgi.py](scripts/serve_wsgi.py) | Điểm kết thúc TLS, proxy headers và loopback |
+| 7 | [scripts/Caddyfile](scripts/Caddyfile), [scripts/serve_wsgi.py](scripts/serve_wsgi.py) | Điểm kết thúc TLS, proxy headers và loopback |
 | 8 | Các test được liệt kê ở mục 3.3 | Chỉ ra bằng chứng cho từng phát biểu bảo mật |
 
 Mỗi thành viên nên thực hiện được luồng ba vai trò và giải thích ít nhất một request từ browser tới ORM rồi quay lại, thay vì chỉ học tên công nghệ.
 
 ### 5. Kiểm tra trước khi đưa lên GitHub
 
-`.gitignore` bảo vệ env, virtualenv, key/cert, runtime, Caddy binary, static đã collect và artifacts. **Giữ `artifacts/` trên máy theo nhu cầu nhóm, nhưng không force-add profile/cookie/log của QA lên Git.** ZIP trong artifacts là snapshot tại thời điểm đóng gói, không tự đồng bộ khi README/source thay đổi sau đó.
+`.gitignore` bảo vệ env, virtualenv, key/cert, runtime, Caddy binary, static đã collect và artifacts. Khi tạo kết quả QA mới, lưu nội bộ và tránh đưa profile/cookie/log của QA lên Git.
 
 Tại workspace hiện tại, Git root là `D:\BTL ANM`, còn source nằm trong thư mục con. Xem trước:
 

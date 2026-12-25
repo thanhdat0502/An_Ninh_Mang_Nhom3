@@ -25,10 +25,15 @@
     const data = await response.json();
     if (!response.ok) {
       if (response.status === 401) document.querySelector("[data-account-login]").hidden = false;
-      const error = new Error(response.status === 401 ? "Vui lòng đăng nhập để tiếp tục."
-        : response.status === 403 ? "Bạn không có quyền quản lý tài khoản này hoặc yêu cầu không hợp lệ."
-          : response.status === 400 ? "Thông tin chưa hợp lệ. Kiểm tra các trường được đánh dấu."
-            : "Không thể tải hoặc cập nhật tài khoản. Vui lòng thử lại.");
+      const error = new Error(
+        response.status === 401
+          ? "Vui lòng đăng nhập để tiếp tục."
+          : response.status === 403
+            ? "Bạn không có quyền quản lý tài khoản này hoặc yêu cầu không hợp lệ."
+            : response.status === 400
+              ? "Thông tin chưa hợp lệ. Kiểm tra các trường được đánh dấu."
+              : "Không thể tải hoặc cập nhật tài khoản. Vui lòng thử lại.",
+      );
       error.fields = response.status === 400 ? data : {};
       error.status = response.status;
       throw error;
@@ -69,7 +74,14 @@
           label.textContent = ui.roles[role] || role;
           roleList.append(label);
         }
-        row.insertCell().append(ui.badge(account.is_active ? "ACTIVE" : "INACTIVE", account.is_active ? "Đang hoạt động" : "Đã khóa"));
+        row
+          .insertCell()
+          .append(
+            ui.badge(
+              account.is_active ? "ACTIVE" : "INACTIVE",
+              account.is_active ? "Đang hoạt động" : "Đã khóa",
+            ),
+          );
         const actions = row.insertCell();
         if (account.can_edit) {
           const edit = document.createElement("button");
@@ -81,7 +93,8 @@
           actions.append(edit);
         } else actions.textContent = "Chỉ xem";
       }
-      if (!data.results.length) ui.tableState(rows, 5, "Không tìm thấy tài khoản", "Thử tên, email hoặc bộ lọc khác.");
+      if (!data.results.length)
+        ui.tableState(rows, 5, "Không tìm thấy tài khoản", "Thử tên, email hoặc bộ lọc khác.");
       document.querySelector("[data-account-count]").textContent = `${data.count} tài khoản`;
       document.querySelector("[data-account-page]").textContent = `Trang ${page}`;
       document.querySelector("[data-account-prev]").disabled = !data.previous;
@@ -110,17 +123,26 @@
       editor.elements.full_name.value = selected.full_name;
       editor.elements.email.value = selected.email;
       editor.elements.is_active.value = String(selected.is_active);
-      document.querySelector("[data-account-editor-role]").textContent = selected.roles.map(role => ui.roles[role]).join(", ") || "Chưa có vai trò";
+      document.querySelector("[data-account-editor-role]").textContent =
+        selected.roles.map((role) => ui.roles[role]).join(", ") || "Chưa có vai trò";
       dialog.showModal();
       editor.elements.full_name.focus();
-    } catch (error) { tell(error.message); }
-    finally { ui.busy(button, false); loadingEditor = false; }
+    } catch (error) {
+      tell(error.message);
+    } finally {
+      ui.busy(button, false);
+      loadingEditor = false;
+    }
   }
 
   async function save(event) {
     event.preventDefault();
     if (!selected) return;
-    const changes = { full_name: editor.elements.full_name.value, email: editor.elements.email.value, is_active: editor.elements.is_active.value === "true" };
+    const changes = {
+      full_name: editor.elements.full_name.value,
+      email: editor.elements.email.value,
+      is_active: editor.elements.is_active.value === "true",
+    };
     ui.clearErrors(editor, "[data-account-editor-message]");
     const button = editor.querySelector('[type="submit"]');
     ui.busy(button, true, "Đang lưu…");
@@ -128,8 +150,11 @@
       if (changes.is_active !== selected.is_active) {
         const accepted = await ui.confirm({
           title: changes.is_active ? "Mở lại tài khoản?" : "Khóa tài khoản?",
-          description: changes.is_active ? `Cho phép ${selected.full_name} tiếp tục đăng nhập hệ thống.` : `${selected.full_name} sẽ không thể đăng nhập hoặc tiếp tục gọi API khi tài khoản bị khóa.`,
-          action: changes.is_active ? "Mở tài khoản" : "Khóa tài khoản", danger: !changes.is_active,
+          description: changes.is_active
+            ? `Cho phép ${selected.full_name} tiếp tục đăng nhập hệ thống.`
+            : `${selected.full_name} sẽ không thể đăng nhập hoặc tiếp tục gọi API khi tài khoản bị khóa.`,
+          action: changes.is_active ? "Mở tài khoản" : "Khóa tài khoản",
+          danger: !changes.is_active,
         });
         if (!accepted) return;
       }
@@ -152,15 +177,25 @@
       hint.textContent = error.message;
       hint.hidden = false;
       first?.focus();
-    } finally { ui.busy(button, false); }
+    } finally {
+      ui.busy(button, false);
+    }
   }
 
-  form.addEventListener("submit", event => { event.preventDefault(); tell(""); load(1); });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    tell("");
+    load(1);
+  });
   editor.addEventListener("submit", save);
   document.querySelector("[data-account-close]").addEventListener("click", () => dialog.close());
   document.querySelector("[data-account-cancel]").addEventListener("click", () => dialog.close());
-  document.querySelector("[data-account-prev]").addEventListener("click", () => load(currentPage - 1));
-  document.querySelector("[data-account-next]").addEventListener("click", () => load(currentPage + 1));
+  document
+    .querySelector("[data-account-prev]")
+    .addEventListener("click", () => load(currentPage - 1));
+  document
+    .querySelector("[data-account-next]")
+    .addEventListener("click", () => load(currentPage + 1));
   async function showPermissionManagement() {
     // Reuse the existing server capability and native Groups administration.
     // A JWT business admin without staff permission keeps this link hidden.
@@ -180,9 +215,11 @@
     }
   }
 
-  get("/api/accounts/capabilities/").then(() => {
-    document.querySelector("[data-account-content]").hidden = false;
-    showPermissionManagement();
-    return load();
-  }).catch(error => tell(error.message));
+  get("/api/accounts/capabilities/")
+    .then(() => {
+      document.querySelector("[data-account-content]").hidden = false;
+      showPermissionManagement();
+      return load();
+    })
+    .catch((error) => tell(error.message));
 })();

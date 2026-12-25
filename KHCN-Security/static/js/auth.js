@@ -7,7 +7,8 @@ window.KHCNAuth = (() => {
 
   async function csrfToken() {
     const response = await fetch("/api/auth/csrf/", {
-      credentials: "same-origin", cache: "no-store",
+      credentials: "same-origin",
+      cache: "no-store",
     });
     if (!response.ok) throw new Error("Không thể xác minh yêu cầu. Hãy tải lại trang.");
     return (await response.json()).csrfToken;
@@ -26,7 +27,10 @@ window.KHCNAuth = (() => {
     }
     if (data !== undefined) headers["Content-Type"] = "application/json";
     return fetch(target, {
-      method, credentials: "same-origin", cache: "no-store", headers,
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers,
       body: data === undefined ? undefined : JSON.stringify(data),
     });
   }
@@ -34,15 +38,17 @@ window.KHCNAuth = (() => {
   async function refresh() {
     if (!refreshPromise) {
       refreshPromise = send("/api/auth/refresh/", { method: "POST" })
-        .then(response => response.ok)
-        .finally(() => { refreshPromise = null; });
+        .then((response) => response.ok)
+        .finally(() => {
+          refreshPromise = null;
+        });
     }
     return refreshPromise;
   }
 
   async function request(url, options) {
     const response = await send(url, options);
-    if (response.status === 401 && await refresh()) return send(url, options);
+    if (response.status === 401 && (await refresh())) return send(url, options);
     return response;
   }
 
@@ -57,21 +63,29 @@ window.KHCNAuth = (() => {
     if (login) login.hidden = Boolean(user);
     if (logout) logout.hidden = !user;
     const roles = { ADMIN: "Quản trị viên", LECTURER: "Giảng viên", STUDENT: "Sinh viên" };
-    const role = user?.roles.find(value => value === "ADMIN")
-      || user?.roles.find(value => value === "LECTURER")
-      || user?.roles.find(value => value === "STUDENT");
+    const role =
+      user?.roles.find((value) => value === "ADMIN") ||
+      user?.roles.find((value) => value === "LECTURER") ||
+      user?.roles.find((value) => value === "STUDENT");
     const roleLabel = document.querySelector("[data-current-role]");
-    if (roleLabel) roleLabel.textContent = roles[role] || (user ? "Chưa có vai trò" : "Khách truy cập");
+    if (roleLabel)
+      roleLabel.textContent = roles[role] || (user ? "Chưa có vai trò" : "Khách truy cập");
     const initial = document.querySelector("[data-user-initial]");
-    if (initial) initial.textContent = user?.full_name?.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() || "K";
+    if (initial)
+      initial.textContent =
+        user?.full_name?.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() || "K";
     const registrationNav = document.querySelector("[data-registration-nav]");
-    if (registrationNav) registrationNav.textContent = role === "STUDENT" ? "Đăng ký của tôi" : role ? "Xét duyệt đăng ký" : "Đăng ký & xét duyệt";
+    if (registrationNav)
+      registrationNav.textContent =
+        role === "STUDENT" ? "Đăng ký của tôi" : role ? "Xét duyệt đăng ký" : "Đăng ký & xét duyệt";
     // Visibility is only a UX hint; this API checks Groups and model permissions.
     if (role === "ADMIN") {
-      request("/api/accounts/capabilities/").then(response => {
-        const link = document.querySelector("[data-admin-nav]");
-        if (link) link.hidden = !response.ok;
-      }).catch(() => {});
+      request("/api/accounts/capabilities/")
+        .then((response) => {
+          const link = document.querySelector("[data-admin-nav]");
+          if (link) link.hidden = !response.ok;
+        })
+        .catch(() => {});
     }
   }
 
@@ -87,7 +101,7 @@ window.KHCNAuth = (() => {
     }
   }
 
-  document.querySelector("[data-logout]")?.addEventListener("click", async event => {
+  document.querySelector("[data-logout]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
     try {
